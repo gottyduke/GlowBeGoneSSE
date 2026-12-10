@@ -2,16 +2,16 @@
 
 namespace Hooks
 {
-	bool ContainerVisitor(RE::ContainerObject& a_entry)
+	RE::BSContainer::ForEachResult ContainerVisitor(RE::ContainerObject& a_entry)
 	{
 		if (!a_entry.obj || a_entry.obj->IsNot(RE::FormType::Weapon)) {
-			return true;
+			return RE::BSContainer::ForEachResult::kContinue;
 		}
 
 		auto* weap = static_cast<RE::TESObjectWEAP*>(a_entry.obj);
 		auto* ench = weap->formEnchanting;
 		if (!ench) {
-			return true;
+			return RE::BSContainer::ForEachResult::kContinue;
 		}
 
 		for (auto* effect : ench->effects) {
@@ -23,7 +23,7 @@ namespace Hooks
 				RemoveShader(effectSetting);
 			}
 		}
-		return true;
+		return RE::BSContainer::ForEachResult::kContinue;
 	}
 
 	void RemoveGlowFX(RE::Actor* a_actor)
@@ -74,14 +74,14 @@ namespace Hooks
 
 	void CharacterEx::Install()
 	{
-		REL::Relocation<std::uintptr_t> vTbl{ VTABLE[0] };
+		REL::Relocation<std::uintptr_t> vTbl{ RE::Character::VTABLE[0] };
 		func = vTbl.write_vfunc(0x0F, &Hook_LoadBuffer);
 		INFO("Installed hooks for Character"sv);
 	}
 
 	void PlayerCharacterEx::Install()
 	{
-		REL::Relocation<std::uintptr_t> vTbl{ VTABLE[0] };
+		REL::Relocation<std::uintptr_t> vTbl{ RE::PlayerCharacter::VTABLE[0] };
 		func = vTbl.write_vfunc(0x0F, &Hook_LoadBuffer);
 		INFO("Installed hooks for PlayerCharacter"sv);
 	}

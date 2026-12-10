@@ -48,3 +48,8 @@ namespace Config
 		return false;
 	}
 }  // namespace Config
+
+template class DKUtil::Config::detail::AData<bool>;
+template class DKUtil::Config::detail::AData<std::int64_t>;
+template class DKUtil::Config::detail::AData<double>;
+template class DKUtil::Config::detail::AData<std::basic_string<char>>;

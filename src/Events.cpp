@@ -87,7 +87,10 @@ namespace Events
 		}
 
 		auto refHandle = a_event->actor->GetHandle();
-		SKSE::GetTaskInterface()->AddTask(new DelayedWeaponTaskDelegate(refHandle, a_event->baseObject));
+		auto baseObject = a_event->baseObject;
+		SKSE::GetTaskInterface()->AddTask([refHandle, baseObject]() {
+			DelayedWeaponTaskDelegate(refHandle, baseObject).Run();
+		});
 
 		return EventResult::kContinue;
 	}
@@ -114,7 +117,10 @@ namespace Events
 			}
 
 			auto refHandle = a_event->target->GetHandle();
-			SKSE::GetTaskInterface()->AddTask(new DelayedActorTaskDelegate(refHandle, a_event->magicEffect));
+			auto magicEffect = a_event->magicEffect;
+			SKSE::GetTaskInterface()->AddTask([refHandle, magicEffect]() {
+				DelayedActorTaskDelegate(refHandle, magicEffect).Run();
+			});
 		}
 
 		return EventResult::kContinue;
