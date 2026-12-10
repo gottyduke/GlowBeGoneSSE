@@ -3,10 +3,14 @@ cmake_minimum_required(VERSION 3.21)
 # standards & flags
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+endif()
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "")
+if (DEFINED ENV{VCPKG_ROOT} AND NOT CMAKE_TOOLCHAIN_FILE)
+	set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "")
+endif()
 
 include(GNUInstallDirs)
 
@@ -36,8 +40,21 @@ configure_file(
 )
 
 # source files
-execute_process(COMMAND powershell -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/!Update.ps1" "SOURCEGEN" "${PROJECT_VERSION}" "${CMAKE_CURRENT_BINARY_DIR}")
-include(${CMAKE_CURRENT_BINARY_DIR}/sourcelist.cmake)
+if (DEFINED GBG_COMMONLIB_ROOT AND NOT "${GBG_COMMONLIB_ROOT}" STREQUAL "")
+	set(SOURCES
+		src/Config.cpp
+		src/Config.h
+		src/Events.cpp
+		src/Events.h
+		src/Hooks.cpp
+		src/Hooks.h
+		src/PCH.h
+		src/main.cpp
+	)
+else()
+	execute_process(COMMAND powershell -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/!Update.ps1" "SOURCEGEN" "${PROJECT_VERSION}" "${CMAKE_CURRENT_BINARY_DIR}")
+	include(${CMAKE_CURRENT_BINARY_DIR}/sourcelist.cmake)
+endif()
 source_group(
 	TREE 
 		${CMAKE_CURRENT_SOURCE_DIR}
@@ -51,8 +68,18 @@ source_group(
 )
 
 # dependencies
-add_subdirectory($ENV{CommonLibSSEPath} CommonLibSSE)
-add_subdirectory($ENV{DKUtilPath} DKUtil)
+if (DEFINED GBG_COMMONLIB_ROOT AND NOT "${GBG_COMMONLIB_ROOT}" STREQUAL "")
+	add_subdirectory("${GBG_COMMONLIB_ROOT}" CommonLibSSE)
+else()
+	add_subdirectory($ENV{CommonLibSSEPath} CommonLibSSE)
+endif()
+if (DEFINED GBG_DKUTIL_ROOT AND NOT "${GBG_DKUTIL_ROOT}" STREQUAL "")
+	add_library(DKUtil INTERFACE)
+	add_library(DKUtil::DKUtil ALIAS DKUtil)
+	target_include_directories(DKUtil INTERFACE "${GBG_DKUTIL_ROOT}/include")
+else()
+	add_subdirectory($ENV{DKUtilPath} DKUtil)
+endif()
 find_package(spdlog CONFIG REQUIRED)
 
 # cmake target
@@ -93,9 +120,7 @@ if (MSVC)
 		${PROJECT_NAME}
 		PRIVATE
 			/MP
-			/await
 			/W0
-			/WX
 			/permissive-
 			/Zc:alignedNew
 			/Zc:auto
@@ -118,6 +143,9 @@ if (MSVC)
 			/Zc:wchar_t
 			/wd4200 # nonstandard extension used : zero-sized array in struct/union
 	)
+	if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+		target_compile_options(${PROJECT_NAME} PRIVATE /await /WX)
+	endif()
 endif()
 
 # PCH
@@ -128,6 +156,7 @@ target_precompile_headers(
 )
 
 # post build event
+if (WIN32 AND NOT (DEFINED GBG_COMMONLIB_ROOT AND NOT "${GBG_COMMONLIB_ROOT}" STREQUAL ""))
 add_custom_command(
 	TARGET 
 		${PROJECT_NAME}
@@ -137,6 +166,7 @@ add_custom_command(
 		COMMENT 
 			"Calling post build control tool"
 )
+endif()
 
 # called via !Rebuild.ps1
 if(DEFINED GROUP)

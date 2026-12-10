@@ -22,11 +22,33 @@ namespace
 	}
 }
 
-DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_skse)
+DLLEXPORT constinit auto SKSEPlugin_Version = []() noexcept
+{
+	SKSE::PluginVersionData data{};
+
+	data.PluginVersion(Plugin::Version);
+	data.PluginName(Plugin::NAME);
+	data.AuthorName(Plugin::AUTHOR);
+	data.UsesAddressLibrary();
+	data.UsesNoStructs();
+
+	return data;
+}();
+
+DLLEXPORT bool __cdecl SKSEPlugin_Query(const SKSE::QueryInterface*, SKSE::PluginInfo* pluginInfo)
+{
+	pluginInfo->name = SKSEPlugin_Version.pluginName;
+	pluginInfo->infoVersion = SKSE::PluginInfo::kVersion;
+	pluginInfo->version = SKSEPlugin_Version.pluginVersion;
+
+	return true;
+}
+
+DLLEXPORT bool __cdecl SKSEPlugin_Load(const SKSE::LoadInterface* a_skse)
 {
 	DKUtil::Logger::Init(Plugin::NAME, REL::Module::get().version().string());
 
-	SKSE::Init(a_skse);
+	SKSE::Init(a_skse, false);
 
 	INFO("{} v{} loaded", Plugin::NAME, Plugin::Version);
 

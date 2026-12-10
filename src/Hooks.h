@@ -4,34 +4,34 @@
 
 namespace Hooks
 {
-	bool ContainerVisitor(RE::ContainerObject& a_entry);
+	RE::BSContainer::ForEachResult ContainerVisitor(RE::ContainerObject& a_entry);
 	void RemoveGlowFX(RE::Actor* a_actor);
 
-	class CharacterEx : public RE::Character
+	class CharacterEx
 	{
 	public:
 		static inline REL::Relocation<decltype(&RE::Character::LoadGame)> func;
 
-		void Hook_LoadBuffer(RE::BGSLoadFormBuffer* a_buf)  // 0F
+		static void Hook_LoadBuffer(RE::Character* a_this, RE::BGSLoadFormBuffer* a_buf)  // 0F
 		{
-			DEBUG("Load Character: {}|{:X}", GetName(), GetFormID());
-			func(this, a_buf);
-			RemoveGlowFX(this);
+			DEBUG("Load Character: {}|{:X}", a_this->GetName(), a_this->GetFormID());
+			func(a_this, a_buf);
+			RemoveGlowFX(a_this);
 		}
 
 		static void Install();
 	};
 
-	class PlayerCharacterEx : public RE::PlayerCharacter
+	class PlayerCharacterEx
 	{
 	public:
 		static inline REL::Relocation<decltype(&RE::PlayerCharacter::LoadGame)> func;
 
-		void Hook_LoadBuffer(RE::BGSLoadFormBuffer* a_buf)  // 0F
+		static void Hook_LoadBuffer(RE::PlayerCharacter* a_this, RE::BGSLoadFormBuffer* a_buf)  // 0F
 		{
-			DEBUG("Load PC: {}|{:X}", GetName(), GetFormID());
-			func(this, a_buf);
-			RemoveGlowFX(this);
+			DEBUG("Load PC: {}|{:X}", a_this->GetName(), a_this->GetFormID());
+			func(a_this, a_buf);
+			RemoveGlowFX(a_this);
 		}
 
 		static void Install();
